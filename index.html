@@ -23,8 +23,8 @@
 --ease:cubic-bezier(.2,.7,.2,1);color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font-family:var(--font-text);font-size:16px;line-height:1.55;letter-spacing:-.005em;-webkit-tap-highlight-color:transparent;min-height:100vh;overflow-x:hidden}
-::selection{background:#fff;color:#000}
+body { background: transparent; }
+.app, .screen, .card { background: rgba(20,20,20,0.75); backdrop-filter: blur(8px); }
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;touch-action:manipulation}
 input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
@@ -191,7 +191,10 @@ table.forms td:first-child{color:var(--muted);white-space:nowrap}
 <body>
 <a class="skip" href="#main">К основному содержимому</a>
 
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+  <circle cx="12" cy="7" r="4"/>
+</symbol>
 <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
@@ -428,11 +431,13 @@ table.forms td:first-child{color:var(--muted);white-space:nowrap}
   window.SUPABASE_URL = "https://olmdaemfzhcksekdqxxa.supabase.co";   // твой Project URL
   window.SUPABASE_KEY = "sb_publishable_0lscHoQz1jzWCQohUvVZzg_TxwD3Fm-";                   // твой anon public key
 </script>
+<script src="intro.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 <script src="extend.js"></script>
 <script src="fix-words.js"></script>
 <script src="tree.js"></script>
+<script src="profile.js"></script> 
 <script src="badges-tab.js"></script>
 <script src="reading-fix.js"></script>
 <script src="voice-fix.js"></script>
