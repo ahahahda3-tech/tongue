@@ -1,0 +1,260 @@
+/* design.css — новая визуальная система Tongue */
+
+/* ---------- Цветовая система ---------- */
+:root {
+  --primary: #6366f1;
+  --primary-light: #818cf8;
+  --success: #10b981;
+  --success-light: #34d399;
+  --warning: #f59e0b;
+  --warning-light: #fbbf24;
+  --danger: #ef4444;
+  --surface: #141414;
+  --surface-2: #1f1f1f;
+  --background: #0a0a0a;
+  --ink: #f5f5f5;
+  --muted: #8a8a8a;
+  --line: rgba(255,255,255,.08);
+  --line-2: rgba(255,255,255,.14);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+
+/* ---------- Анимации ---------- */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(.92); }
+  70% { transform: scale(1.02); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ---------- Карточки по разделам ---------- */
+.screen { animation: fadeIn .3s var(--ease); }
+.card {
+  animation: slideIn .35s var(--ease) both;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+}
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.3);
+}
+.card:active { transform: translateY(0); }
+
+/* Цветные акценты для карточек */
+.screen[data-section="words"] .card { border-left: 3px solid var(--primary); }
+.screen[data-section="tenses"] .card { border-left: 3px solid var(--success); }
+.screen[data-section="speaking"] .card { border-left: 3px solid var(--warning); }
+.screen[data-section="listening"] .card { border-left: 3px solid #ec4899; }
+.screen[data-section="reading"] .card { border-left: 3px solid #06b6d4; }
+.screen[data-section="progress"] .card { border-left: 3px solid var(--muted); }
+
+/* ---------- Кнопки ---------- */
+.btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform .15s var(--ease), background .15s var(--ease), box-shadow .15s var(--ease);
+}
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99,102,241,.25);
+}
+.btn:active { transform: translateY(1px); }
+.btn.ghost:hover {
+  background: var(--surface-2);
+  border-color: var(--line-2);
+}
+
+/* Ripple-эффект */
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--x,50%) var(--y,50%), rgba(255,255,255,.25), transparent 60%);
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+.btn:active::after { opacity: 1; }
+
+/* ---------- Оценка в тренажёре слов ---------- */
+.grade {
+  transition: transform .15s var(--ease), background .15s var(--ease);
+}
+.grade:hover { transform: translateY(-2px); }
+.grade.g0:hover { background: rgba(239,68,68,.15); border-color: var(--danger); }
+.grade.g1:hover { background: rgba(245,158,11,.12); border-color: var(--warning); }
+.grade.g2:hover { background: rgba(16,185,129,.12); border-color: var(--success); }
+.grade.g3:hover { background: rgba(99,102,241,.15); border-color: var(--primary); }
+
+/* ---------- Навигация ---------- */
+.nav-btn {
+  transition: background .15s var(--ease), transform .15s var(--ease);
+  border-radius: var(--r-md);
+}
+.nav-btn:hover {
+  background: var(--surface-2);
+  transform: translateX(2px);
+}
+.nav-btn[aria-current="page"] {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ---------- План дня ---------- */
+.plan-item {
+  transition: transform .18s var(--ease), border-color .18s var(--ease);
+}
+.plan-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+.plan-item.done {
+  opacity: .65;
+  border-color: var(--success);
+}
+
+/* ---------- Дерево прогресса ---------- */
+#tree-card {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+}
+
+/* ---------- Пустые состояния ---------- */
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty::before {
+  content: "";
+  display: block;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 16px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='1.5'><path d='M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83'/></svg>");
+  background-size: contain;
+  background-repeat: no-repeat;
+  opacity: .4;
+}
+
+/* ---------- Тосты ---------- */
+.toast {
+  animation: popIn .25s var(--ease);
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: var(--r-md);
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(99,102,241,.35);
+}
+
+/* ---------- Поля ввода ---------- */
+.acct-in, input[type="text"], input[type="email"], input[type="password"], textarea {
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.acct-in:focus, input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99,102,241,.2);
+}
+
+/* ---------- Микрофон ---------- */
+.mic-big {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  transition: transform .15s var(--ease), box-shadow .15s var(--ease);
+}
+.mic-big:hover {
+  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(99,102,241,.4);
+}
+.mic-big.rec {
+  background: var(--danger);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.5); }
+  50% { box-shadow: 0 0 0 16px rgba(239,68,68,0); }
+}
+
+/* ---------- Прогресс-бар ---------- */
+.bar {
+  background: var(--surface-2);
+  border-radius: 99px;
+  overflow: hidden;
+  height: 8px;
+}
+.bar > i {
+  background: linear-gradient(90deg, var(--primary), var(--primary-light));
+  transition: width .4s var(--ease);
+  display: block;
+  height: 100%;
+}
+
+/* ---------- Слова в тексте ---------- */
+.w {
+  transition: color .15s, background .15s;
+  border-radius: 4px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.w:hover {
+  background: rgba(99,102,241,.15);
+  color: var(--primary-light);
+}
+.w.saved {
+  color: var(--success);
+  border-bottom: 2px solid var(--success);
+}
+
+/* ---------- Онбординг ---------- */
+.onboarding-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fadeIn .25s var(--ease);
+}
+.onboarding-card {
+  max-width: 480px;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  padding: 28px;
+  animation: popIn .3s var(--ease);
+}
+
+/* ---------- Адаптивность ---------- */
+@media (max-width: 720px) {
+  .card { animation: slideIn .25s var(--ease) both; }
+  .mic-big { width: 64px; height: 64px; }
+}
+
+/* ---------- Уважение к prefers-reduced-motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
