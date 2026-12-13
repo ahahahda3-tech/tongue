@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tongue · Генератор 10 000 слов</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05060f;--card:#0d1236;--line:rgba(122,132,255,.28);--txt:#e7e9ff;--mut:#9aa3d0;
+    --cyan:#22d3ee;--mag:#f472b6;--amb:#fbbf24;--grn:#34d399;--red:#fb7185;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 420px at 85% -10%,rgba(109,124,255,.16),transparent 60%),
+    radial-gradient(700px 380px at -10% 110%,rgba(244,114,182,.12),transparent 60%),var(--bg);
+    color:var(--txt);font:400 15px/1.55 Inter,system-ui,sans-serif;min-height:100vh;padding:34px 18px 60px;}
+  .wrap{max-width:860px;margin:0 auto}
+  h1{font:900 30px Unbounded;margin:0 0 6px;letter-spacing:.5px}
+  h1 span{background:linear-gradient(90deg,var(--cyan),var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--mut);margin:0 0 26px;font-size:14px}
+  .card{background:linear-gradient(160deg,#0d1236,#0a0e2a 60%,#0b1030);border:1px solid var(--line);
+    border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 14px 44px rgba(3,4,18,.6)}
+  .step{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:14px;color:var(--mut)}
+  .step .dot{width:10px;height:10px;border-radius:50%;background:#2a3060;flex:0 0 auto;transition:.3s}
+  .step.run .dot{background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:pulse 1.1s ease-in-out infinite}
+  .step.ok .dot{background:var(--grn);box-shadow:0 0 10px var(--grn)}
+  .step.err .dot{background:var(--red);box-shadow:0 0 10px var(--red)}
+  .step.ok,.step.run{color:var(--txt)}
+  .step small{margin-left:auto;color:var(--mut);font-size:12px}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 18px}
+  @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:rgba(10,14,42,.7);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .stat b{display:block;font:700 24px Unbounded;color:var(--cyan)}
+  .stat:nth-child(2) b{color:var(--mag)}.stat:nth-child(3) b{color:var(--amb)}.stat:nth-child(4) b{color:var(--grn)}
+  .stat span{font-size:11px;color:var(--mut)}
+  .preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:14px}
+  .pv{background:rgba(10,14,42,.7);border:1px solid rgba(122,132,255,.18);border-radius:10px;padding:8px 12px;font-size:13px}
+  .pv b{color:var(--cyan);font-weight:700}.pv span{color:var(--mut)}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+  button{cursor:pointer;border-radius:12px;border:1px solid var(--line);padding:13px 22px;
+    font:700 14px Inter;color:var(--txt);background:rgba(109,124,255,.12);transition:.2s}
+  button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 0 18px rgba(109,124,255,.4)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.main{background:linear-gradient(90deg,rgba(34,211,238,.25),rgba(244,114,182,.25));border-color:rgba(34,211,238,.5)}
+  .err{display:none;border:1px solid rgba(251,113,133,.5);background:rgba(251,113,133,.1);
+    color:#ffd7dd;border-radius:12px;padding:12px 16px;font-size:13px;margin-top:14px}
+  .note{color:var(--mut);font-size:12px;margin-top:14px}
+  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#070818}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#4b4fd0,#7a3bd0);border-radius:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Генератор <span>10 000 слов</span></h1>
+  <p class="sub">Собирает частотный костяк английского + русские переводы из открытых словарей Wiktionary и выдаёт готовый файл для колоды Tongue.</p>
+
+  <div class="card">
+    <div class="step" id="s-freq"><span class="dot"></span>Частотный список (OpenSubtitles)<small id="s-freq-n"></small></div>
+    <div class="step" id="s-dsl"><span class="dot"></span>Словарь EN→RU (Wiktionary DSL)<small id="s-dsl-n"></small></div>
+    <div class="step" id="s-tsv"><span class="dot"></span>Словарь RU→EN, инверсия (Wiktionary TSV)<small id="s-tsv-n"></small></div>
+    <div class="step" id="s-build"><span class="dot"></span>Сборка пар «слово → перевод»<small id="s-build-n"></small></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="st-freq">0</b><span>слов в частотнике</span></div>
+    <div class="stat"><b id="st-dict">0</b><span>переводов в словаре</span></div>
+    <div class="stat"><b id="st-pairs">0</b><span>пар собрано</span></div>
+    <div class="stat"><b id="st-size">0</b><span>КБ файл</span></div>
+  </div>
+
+  <div class="card">
+    <b style="font:700 14px Unbounded">Превью первых пар</b>
+    <div class="preview" id="preview"></div>
+    <div class="btns">
+      <button class="main" id="dl" disabled>⬇ Скачать words-10k-data.js</button>
+      <button id="cp" disabled>Копировать в буфер</button>
+      <button id="retry">Заново</button>
+    </div>
+    <div class="err" id="err"></div>
+    <p class="note">Источники: hermitdave/FrequencyWords (OpenSubtitles 2018), open-dsl-dict/wiktionary-dict (EN→RU), Vuizur/Wiktionary-Dictionaries (RU→EN). Лицензии: CC-BY-SA / GFDL. Файл сохраняется один раз и работает офлайн.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const TARGET = 12000;
+const FREQ_URLS = [
+  "https://cdn.jsdelivr.net/gh/hermitdave/FrequencyWords@master/content/2018/en/en_50k.txt",
+  "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt",
+  "https://cdn.jsdelivr.net/gh/hermitdave/FrequencyWords@master/content/2016/en/en_50k.txt",
+  "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2016/en/en_50k.txt"
+];
+const DSL_URLS = [
+  "https://cdn.jsdelivr.net/gh/open-dsl-dict/wiktionary-dict@master/dsl/oneway/en-ru-enwiktionary.dsl.dz",
+  "https://raw.githubusercontent.com/open-dsl-dict/wiktionary-dict/master/dsl/oneway/en-ru-enwiktionary.dsl.dz",
+  "https://cdn.jsdelivr.net/gh/open-dsl-dict/wiktionary-dict@master/dsl/twoway/en-ru-enwiktionary.dsl.dz",
+  "https://raw.githubusercontent.com/open-dsl-dict/wiktionary-dict/master/dsl/twoway/en-ru-enwiktionary.dsl.dz"
+];
+const TSV_URLS = [
+  "https://cdn.jsdelivr.net/gh/Vuizur/Wiktionary-Dictionaries@master/Russian-English%20Wiktionary%20dictionary.tsv",
+  "https://raw.githubusercontent.com/Vuizur/Wiktionary-Dictionaries/master/Russian-English%20Wiktionary%20dictionary.tsv"
+];
+const $ = id => document.getElementById(id);
+const WORD_RE = /^[a-z][a-z'-]{1,23}$/;
+let OUTPUT = "";
+
+function step(id, state, note){
+  const el = $(id);
+  el.classList.remove("run","ok","err");
+  if(state) el.classList.add(state);
+  if(note !== undefined) $(id + "-n").textContent = note;
+}
+async function fetchAny(urls, asBuffer){
+  let lastErr;
+  for(const u of urls){
+    try{
+      const r = await fetch(u, {cache:"force-cache"});
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      return asBuffer ? await r.arrayBuffer() : await r.text();
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error("все источники недоступны");
+}
+function loadPako(){
+  return new Promise((res, rej) => {
+    if(window.pako) return res();
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js";
+    s.onload = res; s.onerror = () => rej(new Error("pako не загрузился"));
+    document.head.appendChild(s);
+  });
+}
+async function gunzip(buf){
+  if(window.DecompressionStream){
+    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return await new Response(stream).text();
+  }
+  await loadPako();
+  return window.pako.inflate(new Uint8Array(buf), {to:"string"});
+}
+const stripTags = s => s.replace(/\[\/?[^\]]*\]/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+function cut(s, n){
+  s = s.replace(/^[\s;,.·—-]+/, "");
+  if(s.length <= n) return s;
+  const c = s.slice(0, n);
+  const i = c.lastIndexOf(" ");
+  return (i > 40 ? c.slice(0, i) : c).replace(/[\s;,.·—-]+$/, "");
+}
+function parseFreq(text){
+  const out = [], seen = new Set();
+  for(const line of text.split(/\r?\n/)){
+    const w = line.trim().split(/\s+/)[0];
+    if(!w || seen.has(w)) continue;
+    seen.add(w); out.push(w.toLowerCase());
+  }
+  return out;
+}
+function parseDSL(text){
+  const map = new Map();
+  let head = null;
+  for(const line of text.split(/\r?\n/)){
+    if(!line.trim() || line[0] === "#") continue;
+    if(/^\s/.test(line)){
+      if(!head || map.has(head)) continue;
+      const clean = stripTags(line);
+      if(!/[а-яё]/i.test(clean)) continue;
+      if(clean.replace(/[^a-zа-яё]/gi, "").length < 3) continue;
+      map.set(head, cut(clean, 110));
+    }else{
+      head = stripTags(line).toLowerCase();
+      if(!head) head = null;
+    }
+  }
+  return map;
+}
+function parseTSVinvert(text){
+  const map = new Map();
+  for(const line of text.split(/\r?\n/)){
+    const tab = line.indexOf("\t");
+    if(tab < 1) continue;
+    const ru = cut(stripTags(line.slice(0, tab)).replace(/\u0301/g, ""), 110);
+    if(!ru || !/[а-яё]/i.test(ru)) continue;
+    for(let en of line.slice(tab + 1).split(/;|<br\s*\/?>|,/)){
+      en = stripTags(en).toLowerCase();
+      if(WORD_RE.test(en) && !map.has(en)) map.set(en, ru);
+    }
+  }
+  return map;
+}
+async function build(){
+  $("dl").disabled = true; $("cp").disabled = true;
+  $("err").style.display = "none";
+  $("preview").innerHTML = "";
+  step("s-freq","run"); step("s-dsl","run"); step("s-tsv","run"); step("s-build","");
+  try{
+    const freqP = fetchAny(FREQ_URLS, false).then(t => {
+      const f = parseFreq(t);
+      step("s-freq","ok", f.length.toLocaleString("ru"));
+      $("st-freq").textContent = f.length.toLocaleString("ru");
+      return f;
+    });
+    const dslP = fetchAny(DSL_URLS, true).then(gunzip).then(t => {
+      const m = parseDSL(t);
+      step("s-dsl","ok", m.size.toLocaleString("ru"));
+      return m;
+    }).catch(e => { step("s-dsl","err","пропуск"); return new Map(); });
+    const tsvP = fetchAny(TSV_URLS, false).then(t => {
+      const m = parseTSVinvert(t);
+      step("s-tsv","ok", m.size.toLocaleString("ru"));
+      return m;
+    }).catch(e => { step("s-tsv","err","пропуск"); return new Map(); });
+
+    const [freq, dsl, tsv] = await Promise.all([freqP, dslP, tsvP]);
+    step("s-build","run");
+    const dict = new Map(dsl);
+    for(const [k, v] of tsv) if(!dict.has(k)) dict.set(k, v);
+    $("st-dict").textContent = dict.size.toLocaleString("ru");
+
+    const pairs = [], seen = new Set();
+    for(const w of freq){
+      if(pairs.length >= TARGET) break;
+      if(!WORD_RE.test(w) || seen.has(w)) continue;
+      const tr = dict.get(w);
+      if(!tr) continue;
+      seen.add(w); pairs.push([w, tr]);
+    }
+    if(pairs.length < TARGET){
+      for(const [w, tr] of dict){
+        if(pairs.length >= TARGET) break;
+        if(!WORD_RE.test(w) || seen.has(w)) continue;
+        seen.add(w); pairs.push([w, tr]);
+      }
+    }
+    $("st-pairs").textContent = pairs.length.toLocaleString("ru");
+    step("s-build","ok", pairs.length.toLocaleString("ru"));
+    $("preview").innerHTML = pairs.slice(0, 14).map(p =>
+      '<div class="pv"><b>' + p[0] + '</b> <span>→ ' + p[1].replace(/</g,"&lt;") + '</span></div>').join("");
+
+    const body = pairs.map(p => p[0] + "|" + p[1]).join("\n");
+    OUTPUT = "/* words-10k-data.js — сгенерировано build-words.html (" + new Date().toISOString().slice(0,10) + ")\n" +
+      "   Источники: hermitdave/FrequencyWords, open-dsl-dict/wiktionary-dict, Vuizur/Wiktionary-Dictionaries (CC-BY-SA/GFDL)\n" +
+      "   Пар: " + pairs.length + " */\nwindow.WORDS_10K = " + JSON.stringify(body) + ";\n";
+    $("st-size").textContent = Math.round(OUTPUT.length / 1024);
+    $("dl").disabled = false; $("cp").disabled = false;
+    if(pairs.length < 10000){
+      $("err").style.display = "block";
+      $("err").textContent = "Собрано меньше 10 000 пар (" + pairs.length + "). Нажми «Заново» — источники могли отдать не все зеркала.";
+    }
+  }catch(e){
+    step("s-freq","err"); step("s-build","err");
+    $("err").style.display = "block";
+    $("err").textContent = "Ошибка: " + e.message + ". Проверь интернет и нажми «Заново».";
+  }
+}
+$("dl").addEventListener("click", () => {
+  const blob = new Blob([OUTPUT], {type:"text/javascript;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "words-10k-data.js";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
+$("cp").addEventListener("click", async () => {
+  try{ await navigator.clipboard.writeText(OUTPUT); $("cp").textContent = "Скопировано ✓"; }
+  catch(e){
+    const t = document.createElement("textarea");
+    t.value = OUTPUT; document.body.appendChild(t); t.select();
+    document.execCommand("copy"); t.remove();
+    $("cp").textContent = "Скопировано ✓";
+  }
+  setTimeout(() => $("cp").textContent = "Копировать в буфер", 2000);
+});
+$("retry").addEventListener("click", build);
+build();
+</script>
+</body>
+</html>

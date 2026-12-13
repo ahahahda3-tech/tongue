@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tongue · Аудит продукта vs Duolingo / Coddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05060f;--bg2:#0a0e2a;--surf:#0d1236;--surf2:#101740;--overlay:rgba(8,11,32,.72);--scrim:rgba(2,3,10,.8);
+  --line:rgba(122,132,255,.26);--line2:rgba(122,132,255,.45);
+  --txt:#e7e9ff;--mut:#9aa3d0;--warm:#ffe3b8;--cool:#dfe6ff;
+  --ind:#6d7cff;--cyan:#22d3ee;--mag:#f472b6;--amb:#fbbf24;--grn:#34d399;--red:#fb7185;--vio:#a78bfa;--blu:#60a5fa;
+  --keep:#34d399;--rework:#fbbf24;--cut:#fb7185;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scrollbar-color:#3b3f8f #070818;scrollbar-width:thin}
+body{margin:0;background:var(--bg);color:var(--txt);font:400 15px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:#070818}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#4b4fd0,#7a3bd0);border-radius:8px;border:2px solid #070818}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#6d7cff,#a78bfa)}
+h1,h2,h3,.num,.brand{font-family:Unbounded,Inter,sans-serif}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.aur{position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0;opacity:.4}
+.aur.a{width:520px;height:340px;left:-140px;top:-120px;background:radial-gradient(circle,#6d7cff,transparent 70%);animation:drift 21s ease-in-out infinite alternate}
+.aur.b{width:460px;height:320px;right:-120px;top:22%;background:radial-gradient(circle,#f472b6,transparent 70%);animation:drift 27s ease-in-out infinite alternate-reverse}
+.aur.c{width:420px;height:300px;left:30%;bottom:-160px;background:radial-gradient(circle,#22d3ee,transparent 70%);animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,40px) scale(1.14)}}
+nav{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;gap:18px;padding:12px 26px;
+  background:rgba(5,6,15,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.brand{font-weight:900;font-size:16px;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+.brand .dot{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),var(--mag));color:#04050e;font:900 15px Unbounded}
+nav .links{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap}
+nav a{color:var(--mut);text-decoration:none;font:600 13px Inter;padding:8px 12px;border-radius:10px;transition:.2s}
+nav a:hover{color:var(--txt);background:rgba(109,124,255,.14)}
+nav a.on{color:var(--cyan);background:rgba(34,211,238,.12);box-shadow:inset 0 0 0 1px rgba(34,211,238,.35)}
+nav .sp{flex:1}
+.btn{cursor:pointer;border-radius:12px;border:1px solid var(--line);padding:10px 16px;font:700 13px Inter;color:var(--txt);background:rgba(109,124,255,.12);transition:.2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 0 16px rgba(109,124,255,.35);border-color:var(--line2)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.acc{background:linear-gradient(90deg,rgba(34,211,238,.24),rgba(244,114,182,.24));border-color:rgba(34,211,238,.5)}
+.btn.warn{border-color:rgba(251,113,133,.45);color:var(--red);background:rgba(251,113,133,.1)}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:10px}
+main{position:relative;z-index:2}
+section{scroll-margin-top:76px;padding:64px 26px;max-width:1180px;margin:0 auto}
+.hero{padding-top:120px;min-height:88vh;display:flex;flex-direction:column;justify-content:center;gap:26px;
+  background:radial-gradient(900px 420px at 82% -10%,rgba(109,124,255,.16),transparent 60%)}
+.kicker{font:700 11px Inter;letter-spacing:3px;text-transform:uppercase;color:var(--cyan)}
+.hero h1{font-size:clamp(30px,5vw,54px);font-weight:900;margin:0;line-height:1.12}
+.hero h1 span{background:linear-gradient(90deg,var(--cyan),var(--mag),var(--amb));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);max-width:720px;margin:0;font-size:16px}
+.hero-row{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:150px;height:150px;flex:0 0 auto}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:grid;place-items:center;font:900 30px Unbounded;color:var(--cyan)}
+.ring .val small{display:block;font:600 10px Inter;color:var(--mut);letter-spacing:1px;text-align:center}
+.chips{display:flex;gap:12px;flex-wrap:wrap}
+.chipstat{padding:14px 20px;border-radius:16px;border:1px solid var(--line);background:var(--overlay);backdrop-filter:blur(12px);min-width:120px}
+.chipstat b{display:block;font:900 26px Unbounded}
+.chipstat span{font:600 11px Inter;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+.chipstat.keep b{color:var(--keep)}.chipstat.rework b{color:var(--rework)}.chipstat.cut b{color:var(--cut)}.chipstat.add b{color:var(--cyan)}
+.cool{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:860px){.cool{grid-template-columns:1fr}}
+.coolcard{padding:20px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,var(--surf),var(--bg2));position:relative;overflow:hidden;transition:.25s}
+.coolcard:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 18px 44px rgba(2,3,12,.6)}
+.coolcard:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--cc)}
+.coolcard .ic{font-size:26px}
+.coolcard h3{margin:10px 0 6px;font-size:15px}
+.coolcard p{margin:0;color:var(--mut);font-size:13px}
+.coolcard em{display:inline-block;margin-top:10px;font:700 10px Inter;font-style:normal;letter-spacing:1px;color:var(--cc);border:1px solid currentColor;border-radius:999px;padding:3px 9px}
+h2.sec{display:flex;align-items:center;gap:12px;font-size:24px;margin:0 0 8px}
+h2.sec:before{content:"";width:28px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--mag));box-shadow:0 0 12px var(--cyan)}
+.secsub{color:var(--mut);margin:0 0 26px;font-size:14px}
+#compare{background:radial-gradient(800px 400px at 10% 0%,rgba(52,211,153,.08),transparent 60%)}
+.cmp{display:grid;grid-template-columns:440px 1fr;gap:22px;align-items:start}
+@media(max-width:960px){.cmp{grid-template-columns:1fr}}
+.panel{padding:22px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,var(--surf),var(--bg2));box-shadow:0 14px 44px rgba(2,3,12,.5)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.legend button{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);cursor:pointer;background:rgba(10,14,42,.6);color:var(--txt);font:700 12px Inter;transition:.2s}
+.legend button i{width:10px;height:10px;border-radius:50%;background:var(--sc);box-shadow:0 0 8px var(--sc)}
+.legend button.off{opacity:.4}
+.legend button.off i{background:var(--mut);box-shadow:none}
+.dimrow{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(122,132,255,.12)}
+.dimrow:last-child{border-bottom:none}
+.dimrow .nm{font:600 12px Inter;color:var(--mut)}
+.bars{display:flex;flex-direction:column;gap:4px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .tr{flex:1;height:8px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:5px;background:var(--sc);box-shadow:0 0 8px var(--sc);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.bar b{font:700 11px Inter;color:var(--sc);width:22px;text-align:right}
+#files{background:radial-gradient(800px 400px at 90% 0%,rgba(244,114,182,.08),transparent 60%)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;position:relative}
+.search{flex:1;min-width:200px;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(10,14,42,.7)}
+.search input{flex:1;border:none;background:none;color:var(--txt);font:600 13px Inter;outline:none}
+.search input::placeholder{color:var(--mut)}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);cursor:pointer;background:rgba(10,14,42,.6);color:var(--mut);font:700 12px Inter;transition:.2s}
+.fchip:hover{color:var(--txt)}
+.fchip.on{color:#fff;border-color:var(--fc,var(--ind));background:color-mix(in srgb,var(--fc,var(--ind)) 26%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--fc,var(--ind)) 45%,transparent)}
+select.sel{padding:9px 12px;border-radius:12px;background:rgba(10,14,42,.7);color:var(--txt);border:1px solid var(--line);font:600 12px Inter;cursor:pointer}
+select.sel:focus{outline:none;border-color:var(--cyan)}
+.views{position:relative}
+.vpop{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:280px;padding:14px;border-radius:14px;border:1px solid var(--line2);background:var(--surf);box-shadow:0 20px 50px rgba(0,0,0,.6);display:none}
+.vpop.on{display:block}
+.vpop .row{display:flex;gap:6px;margin-bottom:10px}
+.vpop input{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:rgba(10,14,42,.7);color:var(--txt);font:600 12px Inter;outline:none}
+.vlist{display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto}
+.vitem{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);cursor:pointer;font:600 12px Inter;color:var(--txt);transition:.15s}
+.vitem:hover{border-color:var(--cyan)}
+.vitem .x{margin-left:auto;border:none;background:none;color:var(--mut);cursor:pointer;font-size:13px;padding:2px 6px;border-radius:6px}
+.vitem .x:hover{color:var(--red);background:rgba(251,113,133,.12)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.fcard{padding:16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,var(--surf),var(--bg2));cursor:pointer;position:relative;transition:.22s;overflow:hidden}
+.fcard:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 14px 36px rgba(2,3,12,.6)}
+.fcard.sel{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(34,211,238,.35)}
+.fcard.drag{opacity:.4}
+.fcard .top{display:flex;align-items:center;gap:8px}
+.fcard .nm{font:700 14px Inter;word-break:break-all}
+.fcard .cat{font:600 10px Inter;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+.fcard .line{color:var(--mut);font-size:12px;margin:8px 0 10px;min-height:34px}
+.vbadge{margin-left:auto;font:900 9px Inter;letter-spacing:1.2px;padding:4px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.vbadge.keep{color:var(--keep)}.vbadge.rework{color:var(--rework)}.vbadge.cut{color:var(--cut)}
+.imp{display:flex;gap:3px;align-items:center}
+.imp i{width:7px;height:7px;border-radius:50%;background:rgba(122,132,255,.25)}
+.imp i.on{background:var(--amb);box-shadow:0 0 6px var(--amb)}
+.fcard .foot{display:flex;align-items:center;gap:8px}
+.fcard .an{font:700 9px Inter;color:var(--vio);border:1px solid rgba(167,139,250,.4);border-radius:999px;padding:2px 8px;letter-spacing:.5px}
+.ck{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:6px;border:1px solid var(--line2);background:rgba(10,14,42,.8);display:none;place-items:center;color:var(--cyan);font-size:12px}
+.bulkmode .ck{display:grid}
+.fcard.sel .ck{background:var(--cyan);color:#04050e;border-color:var(--cyan)}
+.handle{display:none;cursor:grab;color:var(--mut);font-size:14px;padding:2px 6px}
+.sort-priority .handle{display:inline-block}
+.bulkbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:45;display:none;align-items:center;gap:10px;padding:12px 18px;border-radius:16px;border:1px solid var(--line2);background:var(--overlay);backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.bulkbar.on{display:flex}
+.bulkbar b{font:700 13px Inter;color:var(--cyan)}
+#roadmap{background:radial-gradient(800px 400px at 20% 0%,rgba(251,191,36,.08),transparent 60%)}
+.rm{display:flex;flex-direction:column;gap:10px}
+.rmitem{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,var(--surf),var(--bg2));transition:.2s}
+.rmitem.drag{opacity:.4}
+.rmitem .h{cursor:grab;color:var(--mut);font-size:16px;padding:4px 4px;user-select:none}
+.rmitem .body{flex:1}
+.rmitem b{font-size:14px;display:block}
+.rmitem p{margin:4px 0 8px;color:var(--mut);font-size:12px}
+.rmitem .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rmitem .an{font:700 9px Inter;color:var(--cyan);border:1px solid rgba(34,211,238,.4);border-radius:999px;padding:2px 8px;letter-spacing:.5px}
+.rmitem .pr{font:900 12px Unbounded;color:var(--amb);width:26px;text-align:center}
+.rmform{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.rmform input{flex:1;min-width:180px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(10,14,42,.7);color:var(--txt);font:600 13px Inter;outline:none}
+.rmform input:focus{border-color:var(--cyan)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:60;background:linear-gradient(180deg,var(--surf),var(--bg2));border-left:1px solid var(--line2);box-shadow:-30px 0 80px rgba(0,0,0,.6);transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.7,.2,1);overflow-y:auto;padding:26px;scrollbar-color:#3b3f8f #070818;scrollbar-width:thin}
+.drawer.on{transform:none}
+.drawer::-webkit-scrollbar{width:9px}
+.drawer::-webkit-scrollbar-thumb{background:#4b4fd0;border-radius:8px}
+.scrim{position:fixed;inset:0;z-index:55;background:var(--scrim);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:.3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer .x{position:absolute;top:14px;right:14px;border:none;background:none;color:var(--mut);font-size:18px;cursor:pointer;padding:6px 10px;border-radius:8px}
+.drawer .x:hover{color:var(--red);background:rgba(251,113,133,.12)}
+.drawer h3{margin:6px 0 2px;font-size:19px;word-break:break-all}
+.drawer .cat{font:600 10px Inter;color:var(--mut);letter-spacing:1.5px;text-transform:uppercase}
+.drawer .vrow{display:flex;gap:8px;margin:16px 0}
+.drawer .vbtn{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);cursor:pointer;background:rgba(10,14,42,.6);font:900 11px Inter;letter-spacing:1px;color:var(--mut);transition:.2s}
+.drawer .vbtn.on.keep{color:var(--keep);border-color:var(--keep);background:rgba(52,211,153,.12)}
+.drawer .vbtn.on.rework{color:var(--rework);border-color:var(--rework);background:rgba(251,191,36,.12)}
+.drawer .vbtn.on.cut{color:var(--cut);border-color:var(--cut);background:rgba(251,113,133,.12)}
+.drawer .blk{margin:14px 0;padding:14px;border-radius:12px;border:1px solid var(--line);background:rgba(10,14,42,.5)}
+.drawer .blk h4{margin:0 0 6px;font:700 10px Inter;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan)}
+.drawer .blk p{margin:0;font-size:13px;color:var(--txt)}
+.drawer .blk p.mut{color:var(--mut)}
+.drawer .nav{display:flex;gap:8px;margin-top:18px}
+.toast{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:14px;border:1px solid var(--line2);background:var(--overlay);backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(0,0,0,.6);font:600 13px Inter;opacity:0;pointer-events:none;transition:.3s}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{border:none;background:rgba(34,211,238,.18);color:var(--cyan);font:700 12px Inter;padding:6px 12px;border-radius:9px;cursor:pointer}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+footer{padding:40px 26px 60px;text-align:center;color:var(--mut);font-size:12px;position:relative;z-index:2}
+@media(max-width:760px){section{padding:48px 14px}.hero{padding-top:104px}nav{padding:10px 14px;gap:10px}nav .links{display:none}.dimrow{grid-template-columns:110px 1fr}}
+@media(prefers-reduced-motion:reduce){.aur{animation:none}.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="grain"></div><div class="aur a"></div><div class="aur b"></div><div class="aur c"></div>
+
+<nav>
+  <span class="brand"><span class="dot">T</span>Tongue Audit</span>
+  <span class="links">
+    <a href="#overview" data-sec="overview">Обзор</a>
+    <a href="#compare" data-sec="compare">Сравнение</a>
+    <a href="#files" data-sec="files">Файлы</a>
+    <a href="#roadmap" data-sec="roadmap">Roadmap</a>
+  </span>
+  <span class="sp"></span>
+  <button class="btn sm" id="export-md">⬇ План .md</button>
+  <button class="btn sm acc" id="export-json">JSON</button>
+</nav>
+
+<main>
+<section class="hero" id="overview">
+  <div class="reveal in">
+    <div class="kicker">Продуктовый рейд · финальная ревизия</div>
+    <h1>Что в Tongue <span>круто</span>,<br>а что пора <span>убрать</span></h1>
+    <p>Полный разбор всех файлов и фич сайта в сравнении с Duolingo и Coddy: что даёт удержание и пользу, что является техдолгом и шумом, и что добавить следующим. Вердикты можно менять прямо здесь — план экспортируется в текущем состоянии.</p>
+  </div>
+  <div class="hero-row reveal in">
+    <div class="ring"><svg width="150" height="150" viewBox="0 0 150 150">
+      <circle cx="75" cy="75" r="64" fill="none" stroke="rgba(122,132,255,.16)" stroke-width="12"/>
+      <circle id="ring-fg" cx="75" cy="75" r="64" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="402.1" stroke-dashoffset="402.1" style="transition:stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1)"/>
+      <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+    </svg><div class="val"><div><span id="health">0</span><small>ЗДОРОВЬЕ ПРОДУКТА</small></div></div></div>
+    <div class="chips">
+      <div class="chipstat keep"><b id="c-keep">0</b><span>оставить</span></div>
+      <div class="chipstat rework"><b id="c-rework">0</b><span>переделать</span></div>
+      <div class="chipstat cut"><b id="c-cut">0</b><span>убрать</span></div>
+      <div class="chipstat add"><b id="c-add">0</b><span>добавить</span></div>
+    </div>
+  </div>
+  <div class="cool reveal">
+    <div class="coolcard" style="--cc:var(--cyan)"><div class="ic">🌌</div><h3>Галактика вместо дерева прогресса</h3><p>Своя метафора роста: знания превращаются в звёзды и спираль. Ни у Duolingo, ни у Coddy такого нет — это айдентика Tongue.</p><em>УНИКАЛЬНО · KEEP</em></div>
+    <div class="coolcard" style="--cc:var(--grn)"><div class="ic">🗺</div><h3>Путь уровней с замками и звёздами</h3><p>Ядро Duolingo: понятная лестница, мгновенный feedback, желание открыть следующий узел. Уже работает в levels.js.</p><em>КАК DUOLINGO · KEEP</em></div>
+    <div class="coolcard" style="--cc:var(--amb)"><div class="ic">📚</div><h3>Частотный костяк 10 000+ слов</h3><p>Сначала самые употребимые слова, потом редкие — реальная польза и темп платных треков Coddy.</p><em>КАК CODDY · KEEP</em></div>
+  </div>
+</section>
+
+<section id="compare">
+  <h2 class="sec reveal">Tongue vs Duolingo vs Coddy</h2>
+  <p class="secsub reveal">Восемь измерений продукта, оценка 0–10. Кликай по легенде, чтобы скрывать серии; числа продублированы справа для читаемости.</p>
+  <div class="cmp">
+    <div class="panel reveal">
+      <div class="legend" id="legend"></div>
+      <svg id="radar" viewBox="0 0 520 520" width="100%" role="img" aria-label="Радар сравнения продуктов"></svg>
+    </div>
+    <div class="panel reveal" id="dimtable"></div>
+  </div>
+</section>
+
+<section id="files">
+  <h2 class="sec reveal">Инвентарь файлов: вердикт по каждому</h2>
+  <p class="secsub reveal">Поиск, фильтры и сортировка живые. Клик по карточке — drawer с причиной и аналогом. Массовый режим меняет вердикты пачкой с undo. В режиме «Приоритет» карточки перетаскиваются.</p>
+  <div class="toolbar reveal">
+    <label class="search">🔎<input id="q" placeholder="Поиск по имени, смыслу, причине…"></label>
+    <div class="fchips" id="vchips"></div>
+    <select class="sel" id="catsel"></select>
+    <select class="sel" id="sortsel">
+      <option value="priority">Сортировка: приоритет</option>
+      <option value="impact">Сортировка: влияние</option>
+      <option value="name">Сортировка: имя</option>
+      <option value="verdict">Сортировка: вердикт</option>
+    </select>
+    <button class="btn sm" id="bulk-toggle">☑ Массово</button>
+    <div class="views">
+      <button class="btn sm" id="views-btn">★ Виды</button>
+      <div class="vpop" id="vpop">
+        <div class="row"><input id="vname" placeholder="Имя вида…"><button class="btn sm acc" id="vsave">Сохранить</button></div>
+        <div class="vlist" id="vlist"></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="roadmap">
+  <h2 class="sec reveal">Roadmap: что добавить следующим</h2>
+  <p class="secsub reveal">Очередь приоритетов перетаскивается за ≡. Усиление редактируется live, пункты удаляются с undo, новые создаются формой.</p>
+  <div class="rm" id="rm"></div>
+  <div class="rmform reveal">
+    <input id="rm-title" placeholder="Новая фича или улучшение…">
+    <input id="rm-why" placeholder="Зачем и на что похоже (Duolingo / Coddy)…">
+    <select class="sel" id="rm-effort"><option value="S">Усилие S</option><option value="M" selected>Усилие M</option><option value="L">Усилие L</option></select>
+    <button class="btn acc" id="rm-add">＋ Добавить</button>
+  </div>
+</section>
+</main>
+
+<footer>Tongue Audit · вердикты и правки хранятся локально в этом браузере · экспорт возвращает план в текущем состоянии</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+<div class="bulkbar" id="bulkbar"><b id="bulk-n">0</b><span style="color:var(--mut);font-size:12px">выбрано</span>
+  <button class="btn sm" data-bulk="keep">Keep</button><button class="btn sm" data-bulk="rework">Rework</button><button class="btn sm" data-bulk="cut">Cut</button>
+  <button class="btn sm warn" data-bulk="clear">Снять</button></div>
+<div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-undo">Undo</button></div>
+
+<script>
+"use strict";
+/* ================= данные аудита ================= */
+const FILES=[
+ {id:"index",name:"index.html / asd.html",cat:"Ядро",v:"rework",imp:5,line:"Две точки входа: legacy asd.html и index.html.",why:"Дубль сбивает деплой и роутинг (Vercel отдавал 404, пока главным был asd.html). Оставить один index.html, asd.html удалить или сделать редиректом.",analog:"—",act:"Слить в один index.html; все скрипты подключать один раз в фиксированном порядке.",ev:"Скриншот деплоя: 404 NOT_FOUND при asd.html как главном."},
+ {id:"app",name:"app.js",cat:"Ядро",v:"keep",imp:5,line:"Роутер экранов, SRS-тренажёр, сессии слов.",why:"Рабочее ядро: повторение по расписанию забывания, новые слова, обратный перевод, колода. Это и есть цикл продукта.",analog:"Duolingo session engine",act:"Не трогать логику; вынести конфиг лимитов в premium.js (уже сделано).",ev:"Скриншоты тренажёра: сессии 3/10, оценки Снова/Трудно/Хорошо/Легко."},
+ {id:"data",name:"data.js",cat:"Контент",v:"keep",imp:5,line:"Базовая колода 1896 слов с IPA и примерами.",why:"Качественный стартовый контент: транскрипция и примеры дают глубину, которой нет у сухих списков.",analog:"Coddy curriculum",act:"Оставить; порядок больше не важен — колода перемешивается и расширена до 10k+.",ev:"Лог: «Слов: 1896»; карточка argue с IPA и примером."},
+ {id:"design",name:"design.css",cat:"Ядро",v:"keep",imp:4,line:"Дизайн-система: токены, карточки, навигация.",why:"Единый визуальный язык держит все экраны вместе; космическая палитра читается как бренд.",analog:"—",act:"Оставить; новые экраны наследуют токены, а не пишут свои серые дефолты.",ev:"Скриншоты: согласованные карточки и сайдбар на всех экранах."},
+ {id:"auth",name:"auth.js",cat:"Ядро",v:"keep",imp:4,line:"Вход через Google / Supabase.",why:"Аккаунт = синхронизация прогресса и лидерборд; без него retention падает после смены устройства.",analog:"Duolingo account",act:"Оставить; добавить гостевой режим с последующей привязкой.",ev:"Скриншот: «Привет, Артём» после входа."},
+ {id:"extend",name:"extend.js",cat:"Контент",v:"rework",imp:3,line:"30 дней, цели, сложность, популярность времён, аудиокнига, свои книги.",why:"Свалка разнородных фич: часть не видна в UI, часть дублирует профиль. Тянет за собой лишние обработчики.",analog:"—",act:"Разделить: цели и сложность — в настройки; аудиокнига и свои книги — в Plus-контент; остальное удалить.",ev:"Лог: длинный список фич одним модулем."},
+ {id:"fixwords",name:"fix-words.js",cat:"Патчи",v:"cut",imp:3,line:"Патч-слой v3 поверх колоды.",why:"Патч поверх патча: чинит то, что должно жить в data/app. Каждый новый патч умножает техдолг и риск null-ошибок.",analog:"техдолг",act:"Слить правки в data.js/app.js и удалить файл.",ev:"Лог: «fix-words v3 активен»; ранее TypeError на null-элементах."},
+ {id:"readingfix",name:"reading-fix.js",cat:"Патчи",v:"cut",imp:2,line:"Патч кнопки «В колоду» и режима изучения.",why:"Точечная заплатка вместо исправления в app.js; дублирует логику колоды.",analog:"техдолг",act:"Перенести в app.js, удалить.",ev:"Лог: «кнопка 'В колоду' починена»."},
+ {id:"voicefix",name:"voice-fix.js",cat:"Голос",v:"rework",imp:3,line:"Кэш голосов speechSynthesis, выбор лучшего.",why:"Полезно, но живёт отдельно от human-voice и voice-settings: три модуля об одном.",analog:"—",act:"Слить три голосовых модуля в один voice.js с единым кэшем и настройкой.",ev:"Лог: «голоса кэшируются, лучший: Microsoft Zira»."},
+ {id:"humanvoice",name:"human-voice.js",cat:"Голос",v:"rework",imp:3,line:"«Живой голос»: интонации и темп.",why:"Дублирует voice-fix; улучшения стоит держать в одном модуле, иначе настройки расходятся.",analog:"—",act:"Слить в voice.js.",ev:"Лог: «живой голос активен»."},
+ {id:"voicesettings",name:"voice-settings.js",cat:"Голос",v:"keep",imp:2,line:"Чистка сайдбара, настройки в Речь/Аудирование.",why:"Единственная поверхность управления голосом — нужна пользователю; оставить как UI-слой над единым voice.js.",analog:"—",act:"Оставить UI; логику отдать voice.js.",ev:"Лог: «сайдбар чист, настройки в Речь и Аудирование»."},
+ {id:"edgetts",name:"edge-tts.js",cat:"Голос",v:"cut",imp:4,line:"TTS через локальный сервер localhost:8080.",why:"Мёртвая зависимость: на хостинге сервера нет, fetch падает, добавляет задержку и шум в консоли. Озвучка полностью покрывается speechSynthesis.",analog:"техдолг",act:"Удалить файл и все вызовы; голос — только speechSynthesis.",ev:"Ранее в консоли: failed fetch localhost:8080."},
+ {id:"ttsserver",name:"tts-server/",cat:"Инфра",v:"cut",imp:3,line:"Локальный Python-сервер озвучки.",why:"Не деплоится со статикой, требует запуска вручную, дублирует браузерный TTS.",analog:"техдолг",act:"Удалить папку из проекта.",ev:"Папка в инвентаре; сервер не запущен на хостинге."},
+ {id:"server",name:"server/",cat:"Инфра",v:"cut",imp:2,line:"Серверная папка без используемого API.",why:"Статический сайт не обращается к ней; мёртвый вес в репозитории и путаница при деплое.",analog:"техдолг",act:"Удалить или вынести в отдельный репозиторий бэкенда, если он появится.",ev:"Папка в инвентаре; вызовов из клиента нет."},
+ {id:"diagnostics",name:"diagnostics.js",cat:"Инфра",v:"cut",imp:2,line:"Отладочная панель и логи.",why:"В продакшене шумит и пугает пользователя; нужна только разработчику.",analog:"—",act:"Убрать из продакшен-сборки; включать флагом ?debug=1.",ev:"Скриншоты консоли с диагностикой."},
+ {id:"onboarding",name:"onboarding.js",cat:"Ядро",v:"keep",imp:4,line:"Первый запуск и знакомство с разделами.",why:"Onboarding решает, останется ли новичок; у Duolingo это placement-тест и первый урок за 60 секунд.",analog:"Duolingo onboarding",act:"Оставить; усилить placement-тестом уровня и первым уроком сразу после входа.",ev:"Файл в инвентаре; экраны приветствия."},
+ {id:"intro",name:"intro.js",cat:"Прогресс",v:"cut",imp:3,line:"Заставка с дождём букв и сборкой слова.",why:"Лагала на слабых машинах (shadowBlur на сотнях объектов), не несёт смысла после первого просмотра. Заменена спокойной галактикой.",analog:"производительность",act:"Удалить; вход сразу в продукт, как у Coddy.",ev:"Жалоба «лагает сильно»; таймаут скрипта в консоли."},
+ {id:"tree",name:"tree.js",cat:"Прогресс",v:"cut",imp:3,line:"Дерево-росток прогресса.",why:"Старая метафора, заменена галактикой и путём уровней; две системы прогресса размывают фокус.",analog:"—",act:"Удалить; прогресс живёт в профиле и уровнях.",ev:"Скриншот вкладки Прогресс с семечком; вкладка удалена."},
+ {id:"badgestab",name:"badges-tab.js",cat:"Прогресс",v:"cut",imp:2,line:"Отдельная вкладка достижений.",why:"Достижения уже в профиле с тирами и фильтрами; отдельная вкладка дублирует и ломает навигацию.",analog:"Coddy",act:"Удалить; профиль — единственная точка достижений.",ev:"Вкладка слита в профиль по запросу."},
+ {id:"galaxy",name:"galaxy.js",cat:"Прогресс",v:"cut",imp:2,line:"Старый движок галактики с планетами.",why:"Заменён движком внутри profile.js (спираль Astra, пред-rendered слои). Два движка = двойной расход и рассинхрон.",analog:"—",act:"Удалить; единственный движок — в profile.js.",ev:"Скриншот «сырой» галактики с планетами до замены."},
+ {id:"profilefix",name:"profile-fix.js",cat:"Патчи",v:"cut",imp:2,line:"Патч добавления кнопки Профиль.",why:"Задача решена внутри profile.js (мост навигации); патч создавал дубль кнопки внизу сайдбара.",analog:"техдолг",act:"Удалить.",ev:"Скриншот: дубль «Профиль» в футере сайдбара."},
+ {id:"profile",name:"profile.js",cat:"Прогресс",v:"keep",imp:5,line:"Профиль: спиральная галактика Astra, созвездия достижений.",why:"Сигнатурный экран продукта: полноэкранная спираль из точечных звёзд, стеклянные чипы, тишина и производительность. То, чего нет у конкурентов.",analog:"уникально",act:"Оставить и развивать: рост спирали от слов, блики от серий.",ev:"Скриншот профиля после рефайна; референс Astra."},
+ {id:"levels",name:"levels.js",cat:"Прогресс",v:"keep",imp:5,line:"Путь Duolingo: юниты, уроки, сердца, XP, звёзды.",why:"Главный игровой цикл: замки, текущий узел, ошибки с ценой, награда и повтор. Приглашает играть снова.",analog:"Duolingo path",act:"Оставить; добавить заморозку серии и недельные лиги поверх.",ev:"Реализованный путь 8×5 с уроками и сердцами."},
+ {id:"wordsmute",name:"words-mute.js",cat:"Голос",v:"rework",imp:3,line:"Тишина в словарном тренажёре + санитайзер file://.",why:"Фокус-режим полезен, но санитайзер ссылок — отдельная ответственность; держать в одном файле две задачи рискованно.",analog:"—",act:"Оставить mute как настройку в voice.js; санитайзер вынести в boot-очистку или убрать после правки index.html.",ev:"Чип «Озвучка выключена в словарном тренажёре»."},
+ {id:"words10k",name:"words-10k.js + data",cat:"Контент",v:"keep",imp:5,line:"Мерж частотной колоды 12 000 пар без дублей.",why:"Реальная глубина контента: частотный порядок + переводы Wiktionary, дедупликация с базой. Основа для uzunных треков.",analog:"Coddy curriculum",act:"Оставить; перегенерировать при обновлении словарей.",ev:"Лог «words-10k: +N слов»; генератор build-words.html."},
+ {id:"buildwords",name:"build-words.html",cat:"Контент",v:"keep",imp:3,line:"Генератор колоды из открытых источников.",why:"Воспроизводимый пайплайн контента с прогрессом и превью; позволяет обновлять колоду без ручного ввода.",analog:"—",act:"Оставить как инструмент разработчика, не линковать из продакшен-навигации.",ev:"Экран генератора со статусами и скачиванием."},
+ {id:"leaderboard",name:"leaderboard.js",cat:"Прогресс",v:"rework",imp:4,line:"Общий лидерборд по XP.",why:"Вечный топ демотивирует новичков: до лидера никогда не дойти. Duolingo решает лигами недели с равными соперниками.",analog:"Duolingo leagues",act:"Переделать в недельные лиги Бронза→Алмаз с сбросом каждый понедельник.",ev:"Вкладка Лидерборд в навигации."},
+ {id:"premium",name:"premium.js",cat:"Монетизация",v:"keep",imp:5,line:"Plus: гейты Речь/Аудирование, 3/12 времён, 10/50 слов.",why:"Монетизация в стиле Super/Coddy Pro: бесплатное ядро остаётся полезным, платное снимает лимиты и открывает речь/слух. Пейволл, триал и коды работают end-to-end.",analog:"Duolingo Super · Coddy Pro",act:"Оставить; подключить реальный платёжный шлюз вместо демо-активации.",ev:"Реализованные замки, лимиты, пейволл и аудит-панель."}
+];
+const DIMS=["Ядро цикла","Retention","Глубина контента","Feedback","Монетизация","Производительность","Айдентика","Onboarding"];
+const SERIES=[
+ {id:"tongue",name:"Tongue",color:"#22d3ee",scores:[8,7,8,7,6,6,9,6]},
+ {id:"duo",name:"Duolingo",color:"#34d399",scores:[9,10,8,9,9,8,8,9]},
+ {id:"coddy",name:"Coddy",color:"#fbbf24",scores:[8,8,7,8,8,8,7,8]}
+];
+const ROADMAP_SEED=[
+ {id:"r1",title:"Заморозка серии за XP",why:"Пропуск дня не сжигает месяц прогресса — главный retention-страховочный механизм.",analog:"Duolingo · Coddy",effort:"S"},
+ {id:"r2",title:"Недельные лиги Бронза→Алмаз",why:"Соревнование с равными по XP за неделю вместо вечного общего топа.",analog:"Duolingo leagues",effort:"M"},
+ {id:"r3",title:"Кольцо дневной цели",why:"Маленькое обязательство 10/50 слов + видимое кольцо выполнения формируют привычку.",analog:"Coddy daily goal",effort:"S"},
+ {id:"r4",title:"Аудио-истории в Plus",why:"Замена удалённых сценок: слушай → отвечай вслух → сравнивай с эталоном, с проверкой произношения.",analog:"Duolingo Stories",effort:"L"},
+ {id:"r5",title:"Placement-тест при входе",why:"Определяет стартовый юнит пути, чтобы новичок не скучал на первых словах.",analog:"Duolingo placement",effort:"M"},
+ {id:"r6",title:"PWA и офлайн-колода",why:"Учить в метро без сети; установка на домашний экран как у нативных приложений.",analog:"Coddy mobile",effort:"M"}
+];
+const VLABEL={keep:"KEEP",rework:"REWORK",cut:"CUT"};
+const VCOLOR={keep:"var(--keep)",rework:"var(--rework)",cut:"var(--cut)"};
+
+/* ================= состояние ================= */
+const LS="tongue_audit_v1";
+let S={verdicts:{},order:FILES.map(f=>f.id),roadmap:ROADMAP_SEED.slice(),views:[],filters:{q:"",v:"all",cat:"all",sort:"priority"},series:{tongue:true,duo:true,coddy:true},bulk:false,sel:[]};
+try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);S=Object.assign(S,p);S.filters=Object.assign({q:"",v:"all",cat:"all",sort:"priority"},p.filters||{});S.series=Object.assign({tongue:true,duo:true,coddy:true},p.series||{});}}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
+const verdictOf=id=>S.verdicts[id]||FILES.find(f=>f.id===id).v;
+let undoStack=[];
+function snapshot(){undoStack.push(JSON.stringify({verdicts:S.verdicts,order:S.order,roadmap:S.roadmap,views:S.views}));if(undoStack.length>12)undoStack.shift();}
+function undo(){const s=undoStack.pop();if(!s)return;const p=JSON.parse(s);S.verdicts=p.verdicts;S.order=p.order;S.roadmap=p.roadmap;S.views=p.views;save();renderAll();toast("Правка отменена",false);}
+let toastT=null;
+function toast(msg,withUndo){const t=document.getElementById("toast");document.getElementById("toast-msg").textContent=msg;document.getElementById("toast-undo").style.display=withUndo?"":"none";t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),3600);}
+document.getElementById("toast-undo").addEventListener("click",()=>{undo();document.getElementById("toast").classList.remove("on");});
+
+/* ================= сравнение ================= */
+function renderLegend(){
+  const el=document.getElementById("legend");
+  el.innerHTML=SERIES.map(s=>'<button data-s="'+s.id+'" class="'+(S.series[s.id]?"":"off")+'" style="--sc:'+s.color+'"><i></i>'+s.name+'</button>').join("");
+  el.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{S.series[b.dataset.s]=!S.series[b.dataset.s];save();renderLegend();renderRadar();renderDims();}));
+}
+function renderRadar(){
+  const svg=document.getElementById("radar");const cx=260,cy=260,R=196,n=DIMS.length;
+  const pt=(i,val)=>{const a=-Math.PI/2+i*2*Math.PI/n;const r=R*val/10;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r];};
+  let h="";
+  for(let ring=2;ring<=10;ring+=2){h+='<polygon points="'+DIMS.map((_,i)=>pt(i,ring).join(",")).join(" ")+'" fill="none" stroke="rgba(122,132,255,'+(ring===10?.3:.14)+')" stroke-width="1"/>';}
+  DIMS.forEach((d,i)=>{const[x,y]=pt(i,10);h+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x+'" y2="'+y+'" stroke="rgba(122,132,255,.14)"/>';
+    const[lx,ly]=pt(i,11.6);h+='<text x="'+lx+'" y="'+ly+'" fill="#9aa3d0" font-size="12" font-family="Inter" text-anchor="middle" dominant-baseline="middle">'+d+'</text>';});
+  SERIES.forEach(s=>{if(!S.series[s.id])return;
+    h+='<polygon points="'+s.scores.map((v,i)=>pt(i,v).join(",")).join(" ")+'" fill="'+s.color+'" fill-opacity=".13" stroke="'+s.color+'" stroke-width="2.5" stroke-linejoin="round"/>';
+    s.scores.forEach((v,i)=>{const[x,y]=pt(i,v);h+='<circle cx="'+x+'" cy="'+y+'" r="4" fill="'+s.color+'" stroke="#05060f" stroke-width="1.5"/>';});});
+  svg.innerHTML=h;
+}
+function renderDims(){
+  const el=document.getElementById("dimtable");
+  el.innerHTML=DIMS.map((d,i)=>'<div class="dimrow"><span class="nm">'+d+'</span><div class="bars">'+
+    SERIES.filter(s=>S.series[s.id]).map(s=>'<div class="bar" style="--sc:'+s.color+'"><span class="tr"><i style="width:'+(s.scores[i]*10)+'%"></i></span><b>'+s.scores[i]+'</b></div>').join("")+
+    '</div></div>').join("");
+}
+
+/* ================= файлы ================= */
+function filtered(){
+  const q=S.filters.q.toLowerCase();
+  let list=FILES.filter(f=>{
+    if(S.filters.v!=="all"&&verdictOf(f.id)!==S.filters.v)return false;
+    if(S.filters.cat!=="all"&&f.cat!==S.filters.cat)return false;
+    if(q&&!(f.name+" "+f.line+" "+f.why+" "+f.analog).toLowerCase().includes(q))return false;
+    return true;});
+  const sort=S.filters.sort;
+  if(sort==="priority")list.sort((a,b)=>S.order.indexOf(a.id)-S.order.indexOf(b.id));
+  else if(sort==="impact")list.sort((a,b)=>b.imp-a.imp||a.name.localeCompare(b.name));
+  else if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
+  else list.sort((a,b)=>{const r={cut:0,rework:1,keep:2};return r[verdictOf(a.id)]-r[verdictOf(b.id)]||b.imp-a.imp;});
+  return list;
+}
+function renderChips(){
+  const el=document.getElementById("vchips");
+  const opts=[["all","Все","var(--ind)"],["keep","Keep","var(--keep)"],["rework","Rework","var(--rework)"],["cut","Cut","var(--cut)"]];
+  el.innerHTML=opts.map(o=>'<button class="fchip'+(S.filters.v===o[0]?" on":"")+'" data-v="'+o[0]+'" style="--fc:'+o[2]+'">'+o[1]+'</button>').join("");
+  el.querySelectorAll(".fchip").forEach(b=>b.addEventListener("click",()=>{S.filters.v=b.dataset.v;save();renderChips();renderGrid();}));
+}
+function renderCats(){
+  const el=document.getElementById("catsel");
+  const cats=["all"].concat(Array.from(new Set(FILES.map(f=>f.cat))));
+  el.innerHTML=cats.map(c=>'<option value="'+c+'"'+(S.filters.cat===c?" selected":"")+'>'+(c==="all"?"Все категории":c)+'</option>').join("");
+}
+function renderGrid(){
+  const grid=document.getElementById("grid");
+  grid.classList.toggle("bulkmode",S.bulk);
+  grid.classList.toggle("sort-priority",S.filters.sort==="priority");
+  const list=filtered();
+  grid.innerHTML=list.length?list.map(f=>{
+    const v=verdictOf(f.id);
+    return '<div class="fcard'+(S.sel.includes(f.id)?" sel":"")+'" data-id="'+f.id+'" draggable="'+(S.filters.sort==="priority")+'">'+
+      '<span class="ck">'+(S.sel.includes(f.id)?"✓":"")+'</span>'+
+      '<div class="top"><span class="handle" title="Перетащить">≡</span><span class="nm">'+f.name+'</span><span class="vbadge '+v+'">'+VLABEL[v]+'</span></div>'+
+      '<div class="cat">'+f.cat+'</div><p class="line">'+f.line+'</p>'+
+      '<div class="foot"><span class="imp">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=f.imp?"on":"")+'"></i>').join("")+'</span><span class="an">'+f.analog+'</span></div></div>';
+  }).join(""):'<p style="grid-column:1/-1;color:var(--mut);padding:30px;text-align:center">Ничего не найдено — смягчи фильтр или поиск</p>';
+  grid.querySelectorAll(".fcard").forEach(card=>{
+    card.addEventListener("click",e=>{
+      if(e.target.closest(".handle"))return;
+      const id=card.dataset.id;
+      if(S.bulk){toggleSel(id);}else openDrawer(id);
+    });
+    card.addEventListener("dragstart",e=>{dragId=card.dataset.id;card.classList.add("drag");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",dragId);}catch(_){}});
+    card.addEventListener("dragend",()=>{card.classList.remove("drag");dragId=null;});
+    card.addEventListener("dragover",e=>{if(!dragId||dragId===card.dataset.id)return;e.preventDefault();});
+    card.addEventListener("drop",e=>{e.preventDefault();if(!dragId||dragId===card.dataset.id)return;
+      snapshot();const from=S.order.indexOf(dragId),to=S.order.indexOf(card.dataset.id);
+      S.order.splice(from,1);S.order.splice(to,0,dragId);save();renderGrid();toast("Приоритет изменён",true);});
+  });
+}
+let dragId=null;
+function toggleSel(id){const i=S.sel.indexOf(id);if(i>=0)S.sel.splice(i,1);else S.sel.push(id);renderGrid();renderBulk();}
+function renderBulk(){
+  const bar=document.getElementById("bulkbar");
+  bar.classList.toggle("on",S.bulk&&S.sel.length>0);
+  document.getElementById("bulk-n").textContent=S.sel.length;
+}
+document.getElementById("bulk-toggle").addEventListener("click",()=>{S.bulk=!S.bulk;S.sel=[];save();renderGrid();renderBulk();document.getElementById("bulk-toggle").classList.toggle("acc",S.bulk);});
+document.getElementById("bulkbar").addEventListener("click",e=>{
+  const b=e.target.closest("[data-bulk]");if(!b)return;
+  const a=b.dataset.bulk;
+  if(a==="clear"){S.sel=[];renderGrid();renderBulk();return;}
+  snapshot();S.sel.forEach(id=>{S.verdicts[id]=a;});
+  const n=S.sel.length;S.sel=[];save();renderAll();toast(n+" файлов → "+VLABEL[a],true);
+});
+document.getElementById("q").addEventListener("input",e=>{S.filters.q=e.target.value;save();renderGrid();});
+document.getElementById("catsel").addEventListener("change",e=>{S.filters.cat=e.target.value;save();renderGrid();});
+document.getElementById("sortsel").addEventListener("change",e=>{S.filters.sort=e.target.value;save();renderGrid();});
+
+/* ================= drawer ================= */
+let drawerId=null;
+function openDrawer(id){
+  drawerId=id;const f=FILES.find(x=>x.id===id);const v=verdictOf(id);
+  const d=document.getElementById("drawer");
+  const idx=filtered().findIndex(x=>x.id===id);
+  d.innerHTML='<button class="x" data-d="close">✕</button><div class="cat">'+f.cat+' · влияние '+f.imp+'/5</div><h3>'+f.name+'</h3>'+
+    '<div class="vrow">'+["keep","rework","cut"].map(k=>'<button class="vbtn '+k+(v===k?" on":"")+'" data-dv="'+k+'">'+VLABEL[k]+'</button>').join("")+'</div>'+
+    '<div class="blk"><h4>Что делает</h4><p>'+f.line+'</p></div>'+
+    '<div class="blk"><h4>Почему такой вердикт</h4><p>'+f.why+'</p></div>'+
+    '<div class="blk"><h4>Аналог / контекст</h4><p class="mut">'+f.analog+'</p></div>'+
+    '<div class="blk"><h4>Действие</h4><p>'+f.act+'</p></div>'+
+    '<div class="blk"><h4>Наблюдение</h4><p class="mut">'+f.ev+'</p></div>'+
+    '<div class="nav"><button class="btn sm" data-d="prev">← Пред</button><button class="btn sm" data-d="next">След →</button><span style="flex:1"></span><button class="btn sm warn" data-d="close">Закрыть</button></div>';
+  d.classList.add("on");document.getElementById("scrim").classList.add("on");
+  d.querySelectorAll("[data-dv]").forEach(b=>b.addEventListener("click",()=>{snapshot();S.verdicts[id]=b.dataset.dv;save();renderAll();openDrawer(id);toast(f.name+" → "+VLABEL[b.dataset.dv],true);}));
+  d.querySelectorAll("[data-d]").forEach(b=>b.addEventListener("click",()=>{
+    const a=b.dataset.d;
+    if(a==="close")closeDrawer();
+    else{const list=filtered();let ni=idx+(a==="next"?1:-1);if(ni<0)ni=list.length-1;if(ni>=list.length)ni=0;if(list[ni])openDrawer(list[ni].id);}
+  }));
+}
+function closeDrawer(){drawerId=null;document.getElementById("drawer").classList.remove("on");document.getElementById("scrim").classList.remove("on");}
+document.getElementById("scrim").addEventListener("click",closeDrawer);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeDrawer();document.getElementById("vpop").classList.remove("on");}});
+
+/* ================= виды ================= */
+function renderViews(){
+  const el=document.getElementById("vlist");
+  el.innerHTML=S.views.length?S.views.map((v,i)=>'<div class="vitem" data-i="'+i+'"><span>'+v.name+'</span><button class="x" data-x="'+i+'">✕</button></div>').join(""):'<p style="color:var(--mut);font-size:12px;margin:4px">Сохранённых видов пока нет</p>';
+  el.querySelectorAll(".vitem").forEach(it=>it.addEventListener("click",e=>{
+    if(e.target.closest(".x"))return;
+    const v=S.views[+it.dataset.i];S.filters=Object.assign({},v.filters);save();syncToolbar();renderAll();document.getElementById("vpop").classList.remove("on");toast("Вид «"+v.name+"» применён",false);
+  }));
+  el.querySelectorAll(".x").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();snapshot();S.views.splice(+b.dataset.x,1);save();renderViews();toast("Вид удалён",true);}));
+}
+function syncToolbar(){document.getElementById("q").value=S.filters.q;document.getElementById("catsel").value=S.filters.cat;document.getElementById("sortsel").value=S.filters.sort;renderChips();}
+document.getElementById("views-btn").addEventListener("click",()=>{renderViews();document.getElementById("vpop").classList.toggle("on");});
+document.getElementById("vsave").addEventListener("click",()=>{
+  const name=(document.getElementById("vname").value||"").trim()||("Вид "+(S.views.length+1));
+  snapshot();S.views.push({name,filters:Object.assign({},S.filters)});save();document.getElementById("vname").value="";renderViews();toast("Вид «"+name+"» сохранён",true);
+});
+
+/* ================= roadmap ================= */
+let rmDrag=null;
+function renderRoadmap(){
+  const el=document.getElementById("rm");
+  el.innerHTML=S.roadmap.map((r,i)=>'<div class="rmitem" data-id="'+r.id+'" draggable="true"><span class="h">≡</span><span class="pr">'+(i+1)+'</span>'+
+    '<div class="body"><b>'+r.title+'</b><p>'+r.why+'</p><div class="tags"><span class="an">'+r.analog+'</span>'+
+    '<select class="sel" data-eff="'+r.id+'" style="padding:4px 8px;font-size:11px">'+["S","M","L"].map(e=>'<option'+(r.effort===e?" selected":"")+'>'+e+'</option>').join("")+'</select>'+
+    '<button class="btn sm warn" data-del="'+r.id+'">Убрать</button></div></div></div>').join("");
+  el.querySelectorAll(".rmitem").forEach(it=>{
+    it.addEventListener("dragstart",e=>{rmDrag=it.dataset.id;it.classList.add("drag");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",rmDrag);}catch(_){}});
+    it.addEventListener("dragend",()=>{it.classList.remove("drag");rmDrag=null;});
+    it.addEventListener("dragover",e=>{if(rmDrag&&rmDrag!==it.dataset.id)e.preventDefault();});
+    it.addEventListener("drop",e=>{e.preventDefault();if(!rmDrag||rmDrag===it.dataset.id)return;snapshot();
+      const from=S.roadmap.findIndex(x=>x.id===rmDrag),to=S.roadmap.findIndex(x=>x.id===it.dataset.id);
+      const[m]=S.roadmap.splice(from,1);S.roadmap.splice(to,0,m);save();renderRoadmap();renderCounts();toast("Приоритет roadmap изменён",true);});
+  });
+  el.querySelectorAll("[data-eff]").forEach(s=>s.addEventListener("change",()=>{const r=S.roadmap.find(x=>x.id===s.dataset.eff);if(r){r.effort=s.value;save();toast("Усилие обновлено",false);}}));
+  el.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{snapshot();S.roadmap=S.roadmap.filter(x=>x.id!==b.dataset.del);save();renderRoadmap();renderCounts();toast("Пункт удалён",true);}));
+}
+document.getElementById("rm-add").addEventListener("click",()=>{
+  const t=(document.getElementById("rm-title").value||"").trim();
+  const w=(document.getElementById("rm-why").value||"").trim();
+  if(!t){toast("Введи название фичи",false);return;}
+  snapshot();S.roadmap.push({id:"r"+Date.now(),title:t,why:w||"Причина не указана — дополни перед планированием.",analog:"Tongue",effort:document.getElementById("rm-effort").value});
+  save();document.getElementById("rm-title").value="";document.getElementById("rm-why").value="";renderRoadmap();renderCounts();toast("Пункт добавлен в roadmap",true);
+});
+
+/* ================= счётчики и здоровье ================= */
+function renderCounts(){
+  const c={keep:0,rework:0,cut:0};
+  FILES.forEach(f=>c[verdictOf(f.id)]++);
+  document.getElementById("c-keep").textContent=c.keep;
+  document.getElementById("c-rework").textContent=c.rework;
+  document.getElementById("c-cut").textContent=c.cut;
+  document.getElementById("c-add").textContent=S.roadmap.length;
+  const score=Math.round((c.keep*1+c.rework*.6+c.cut*.2)/FILES.length*100);
+  document.getElementById("health").textContent=score;
+  document.getElementById("ring-fg").style.strokeDashoffset=(402.1*(1-score/100)).toFixed(1);
+}
+
+/* ================= экспорт ================= */
+function planMD(){
+  const g={keep:[],rework:[],cut:[]};
+  FILES.forEach(f=>g[verdictOf(f.id)].push(f));
+  let md="# Tongue · план ревизии\n\nСравнение: Duolingo / Coddy. Здоровье продукта: "+document.getElementById("health").textContent+"/100.\n\n";
+  md+="## Оставить (KEEP)\n"+g.keep.map(f=>"- **"+f.name+"** — "+f.line+" "+f.act).join("\n")+"\n\n";
+  md+="## Переделать (REWORK)\n"+g.rework.map(f=>"- **"+f.name+"** — "+f.why+" → "+f.act).join("\n")+"\n\n";
+  md+="## Убрать (CUT)\n"+g.cut.map(f=>"- **"+f.name+"** — "+f.why).join("\n")+"\n\n";
+  md+="## Roadmap (приоритет)\n"+S.roadmap.map((r,i)=>(i+1)+". **"+r.title+"** ("+r.effort+") — "+r.why+" ["+r.analog+"]").join("\n")+"\n\n";
+  md+="## Сравнение\n| Измерение | Tongue | Duolingo | Coddy |\n|---|---|---|---|\n"+DIMS.map((d,i)=>"| "+d+" | "+SERIES[0].scores[i]+" | "+SERIES[1].scores[i]+" | "+SERIES[2].scores[i]+" |").join("\n")+"\n";
+  return md;
+}
+function download(name,text,type){const b=new Blob([text],{type:type||"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+document.getElementById("export-md").addEventListener("click",()=>{download("tongue-audit-plan.md",planMD(),"text/markdown;charset=utf-8");toast("План .md скачан в текущем состоянии",false);});
+document.getElementById("export-json").addEventListener("click",()=>{
+  const payload={health:+document.getElementById("health").textContent,verdicts:FILES.map(f=>({file:f.name,verdict:verdictOf(f.id),impact:f.imp,action:f.act})),roadmap:S.roadmap,comparison:DIMS.map((d,i)=>({dim:d,tongue:SERIES[0].scores[i],duolingo:SERIES[1].scores[i],coddy:SERIES[2].scores[i]}))};
+  const txt=JSON.stringify(payload,null,2);
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast("JSON плана скопирован в буфер",false)).catch(()=>download("tongue-audit.json",txt,"application/json"));}
+  else download("tongue-audit.json",txt,"application/json");
+});
+
+/* ================= навигация и reveal ================= */
+function renderNav(){
+  const secs=["overview","compare","files","roadmap"];
+  const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.sec===en.target.id));}});},{rootMargin:"-40% 0px -55% 0px"});
+  secs.forEach(id=>{const el=document.getElementById(id);if(el)io.observe(el);});
+  const ro=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("in");ro.unobserve(en.target);}});},{threshold:.12});
+  document.querySelectorAll(".reveal").forEach(el=>ro.observe(el));
+}
+function renderAll(){renderChips();renderCats();renderGrid();renderBulk();renderRoadmap();renderCounts();renderLegend();renderRadar();renderDims();renderViews();}
+syncToolbar();renderAll();renderNav();
+</script>
+</body>
+</html>

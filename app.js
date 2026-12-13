@@ -235,6 +235,7 @@ function checkTyping(){
   else{fb.textContent="Твой вариант: «"+$("#fl-input").value.trim()+"». Правильно: "+word;fb.className="feedback no";schedule(word,0);addXP(2,"попытка");}
   setTimeout(advance,ok?1000:2000);
 }
+
 $("#btn-review").addEventListener("click",()=>startWords("review"));
 $("#btn-new").addEventListener("click",()=>startWords("new"));
 $("#btn-typing").addEventListener("click",()=>startWords("typing"));
