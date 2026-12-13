@@ -19,12 +19,12 @@ document.head.insertAdjacentHTML("beforeend",'<style id="ext-css">[hidden]{displ
 +'</style>');
 
 /* ================= МИГРАЦИЯ И СТАТИСТИКА ДНЯ ================= */
-function dayKey(d){return (d||new Date()).toISOString().slice(0,10);}
+function dayKey(d){return dayStr(d||new Date());}  /* локальная дата, см. app.js */
 function dayObj(key){
   let v=S.days[key];
   // защита: если значение — строка/число, конвертируем в объект
   if(typeof v==="string"||typeof v==="number"){
-    v={acts:v,wordsNew:0,reviews:0,xp:0,min:0,speech:[]};
+    v={acts:Number(v)||0,wordsNew:0,reviews:0,xp:0,min:0,speech:[]};
   }
   if(v==null)v={acts:0,wordsNew:0,reviews:0,xp:0,min:0,speech:[]};
   if(!v.speech)v.speech=[];

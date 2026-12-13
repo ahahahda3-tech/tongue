@@ -1,151 +1,132 @@
 "use strict";
-/* leaderboard.js — таблица лидеров для Tongue */
+/* leaderboard.js — таблица лидеров Tongue.
+   · экран #scr-leaderboard лежит в index.html, сюда только рендерится содержимое (раньше код затирал весь .app);
+   · все имена выводятся через textContent — чужое имя не может внедрить HTML;
+   · после входа раз в несколько секунд отправляет в Supabase сколько слов ты сделал сегодня (таблица daily_stats).
+   Схема БД: supabase/schema.sql */
 (function(){
-console.log("leaderboard.js загружен");
+const PERIODS = [
+  { id: "today",   label: "Сегодня", view: "leaderboard_today",   total: r => r.words_count },
+  { id: "week",    label: "Неделя",  view: "leaderboard_week",    total: r => r.total_words },
+  { id: "alltime", label: "Всё",     view: "leaderboard_alltime", total: r => r.total_words }
+];
+let period = "today";
 
-// Добавляем функцию в глобальную область
-window.showLeaderboard = function(){
-  const app = document.querySelector(".app");
-  if(!app) return;
-  
-  let period = "today"; // today, week, alltime
-  
-  async function loadLeaderboard(){
-    let query = "";
-    let title = "";
-    
-    switch(period) {
-      case "today":
-        query = "leaderboard_today";
-        title = "🏆 Сегодня";
-        break;
-      case "week":
-        query = "leaderboard_week"; 
-        title = "📅 Эта неделя";
-        break;
-      case "alltime":
-        query = "leaderboard_alltime";
-        title = "👑 Всё время";
-        break;
-    }
-    
-    try {
-      const { data, error } = await window.AUTH.client.from(query).select("*");
-      
-      if (error) {
-        console.error("Ошибка загрузки лидерборда:", error);
-        return [];
-      }
-      
-      return data || [];
-    } catch (e) {
-      console.error("Ошибка при загрузке:", e);
-      return [];
-    }
+function el(tag, props, ...kids){
+  const n = document.createElement(tag);
+  if(props) for(const k in props){
+    if(k === "text") n.textContent = props[k];
+    else if(k === "style") n.style.cssText = props[k];
+    else n.setAttribute(k, props[k]);
   }
-  
-  async function render(){
-    const data = await loadLeaderboard();
-    const currentUser = window.ACC ? window.ACC.user() : null;
-    const myStats = data.find(d => d.name === currentUser);
-    
-    const html = `
-      <div class="screen" id="scr-leaderboard">
-        <div class="side-head">
-          <button class="btn ghost small" id="lb-back" style="margin-bottom:20px;padding:8px 14px;font-size:13px">← Назад</button>
-          
-          <div style="display:flex;gap:8px;margin-bottom:24px">
-            ${["today","week","alltime"].map(p => `
-              <button class="btn ${period===p?'':'ghost'}" data-period="${p}" style="flex:1;padding:10px">
-                ${p==="today"?"Сегодня":p==="week"?"Неделя":"Всё"}
-              </button>
-            `).join("")}
-          </div>
-          
-          <h2 style="text-align:center;margin-bottom:20px">${title}</h2>
-          
-          ${myStats ? `
-            <div class="card" style="margin-bottom:24px;padding:20px;background:rgba(99,102,241,.1);border-color:var(--primary)">
-              <div style="text-align:center">
-                <div class="num" style="font-size:32px;color:var(--primary)">
-                  ${period==="today"?myStats.words_count:period==="week"?myStats.total_words:myStats.total_words}
-                </div>
-                <div class="sub">Твой результат</div>
-                ${period==="week"?`<div class="sub" style="margin-top:4px">${myStats.active_days||0} активных дней</div>`:""}
-                ${period==="alltime"?`<div class="sub" style="margin-top:4px">${myStats.total_days||0} дней • Лучший день: ${myStats.best_day||0}</div>`:""}
-              </div>
-            </div>
-          ` : ""}
-          
-          <div style="display:grid;gap:12px">
-            ${data.slice(0, 10).map((item, i) => `
-              <div class="card" style="padding:16px;display:flex;align-items:center;gap:16px">
-                <div style="font-size:24px;font-weight:700;width:30px;text-align:center;color:${i<3?'var(--warning)':'var(--muted)'}">
-                  ${i===0?"🥇":i===1?"🥈":i===2?"🥉":`#${i+1}`}
-                </div>
-                <div style="flex:1">
-                  <div style="font-weight:600;font-size:16px">${item.name}${item.name===currentUser?" (ты)":""}</div>
-                  ${period==="week"?`<div class="sub">${item.active_days||0} дней активности</div>`:""}
-                  ${period==="alltime"?`<div class="sub">${item.total_days||0} дней • Лучший: ${item.best_day||0}</div>`:""}
-                </div>
-                <div style="text-align:right">
-                  <div class="num" style="font-size:20px;color:var(--primary)">
-                    ${period==="today"?item.words_count:period==="week"?item.total_words:item.total_words}
-                  </div>
-                  <div class="sub">слов</div>
-                </div>
-              </div>
-            `).join("")}
-          </div>
-          
-          ${data.length === 0 ? `
-            <div class="card" style="padding:40px;text-align:center">
-              <div style="font-size:48px;margin-bottom:12px">📊</div>
-              <p class="sub">Пока нет данных. Начни учить слова!</p>
-            </div>
-          ` : ""}
-        </div>
-      </div>
-    `;
-    
-    app.innerHTML = html;
-    
-    // Обработчики событий
-    document.getElementById("lb-back").addEventListener("click", goHome);
-    document.querySelectorAll("[data-period]").forEach(btn => {
-      btn.addEventListener("click", ()=>{
-        period = btn.dataset.period;
-        render();
-      });
-    });
-  }
-  
-  function goHome(){
-    location.hash = "#home";
-    setTimeout(()=>{
-      if(typeof renderPlan === "function") renderPlan();
-    }, 100);
-  }
-  
-  render();
-};
-
-// Добавляем кнопку в меню
-function addLeaderboardButton(){
-  const nav = document.querySelector(".side-nav");
-  if(!nav || document.getElementById("nav-leaderboard")) return;
-  
-  const btn = document.createElement("button");
-  btn.className = "nav-btn";
-  btn.id = "nav-leaderboard";
-  btn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Лидерборд';
-  btn.addEventListener("click", showLeaderboard);
-  nav.appendChild(btn);
+  kids.forEach(c => c != null && n.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+  return n;
 }
 
-if(document.readyState==="loading")
-  document.addEventListener("DOMContentLoaded", addLeaderboardButton);
-else addLeaderboardButton();
+/* ---------- отправка статистики ---------- */
+function wordsToday(){
+  try{
+    const v = S.days[todayStr()];                       // S и todayStr — из app.js
+    if(!v || typeof v !== "object") return 0;
+    return Math.min(5000, (v.wordsNew || 0) + (v.reviews || 0));
+  }catch(e){ return 0; }
+}
+let lastSent = -1, timer = null;
+async function syncNow(){
+  clearTimeout(timer); timer = null;
+  const A = window.AUTH;
+  if(!A || !A.id()) return;
+  const n = wordsToday();
+  if(n === lastSent || (n === 0 && lastSent < 0)) return;   // пустой день не отправляем
+  const { error } = await A.client.from("daily_stats").upsert(
+    { user_id: A.id(), day: todayStr(), words_count: n, name: A.displayName(), updated_at: new Date().toISOString() },
+    { onConflict: "user_id,day" });
+  if(error) console.warn("leaderboard: не удалось отправить статистику:", error.message);
+  else lastSent = n;
+}
+function scheduleSync(){ if(!timer) timer = setTimeout(syncNow, 4000); }
 
-console.log("leaderboard.js: кнопка добавлена в меню");
+if(typeof window.addXP === "function"){
+  const orig = window.addXP;
+  window.addXP = function(){ const r = orig.apply(this, arguments); scheduleSync(); return r; };
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") syncNow(); });
+window.addEventListener("auth:ready", () => { lastSent = -1; syncNow(); });
+
+/* ---------- экран ---------- */
+async function load(p){
+  const { data, error } = await window.AUTH.client.from(p.view).select("*");
+  if(error) throw error;
+  return data || [];
+}
+
+async function render(){
+  const root = document.getElementById("scr-leaderboard");
+  if(!root) return;
+  root.textContent = "";
+  root.appendChild(el("h2", { class: "section-title", style: "margin-top:0", text: "Лидерборд" }));
+
+  if(!window.AUTH || !window.AUTH.id()){
+    root.appendChild(el("div", { class: "card empty" },
+      el("p", { text: "Лидерборд доступен после входа через Google." }),
+      el("button", { class: "btn", id: "lb-login", style: "margin-top:14px", text: "Войти" })));
+    const b = document.getElementById("lb-login");
+    if(b) b.addEventListener("click", () => window.AUTH && window.AUTH.showLogin && window.AUTH.showLogin());
+    return;
+  }
+
+  const tabs = el("div", { style: "display:flex;gap:8px;margin-bottom:16px" });
+  PERIODS.forEach(p => {
+    const b = el("button", { class: "btn small" + (p.id === period ? "" : " ghost"), style: "flex:1", text: p.label });
+    b.addEventListener("click", () => { period = p.id; render(); });
+    tabs.appendChild(b);
+  });
+  root.appendChild(tabs);
+
+  const list = el("div", { class: "grid" });
+  root.appendChild(list);
+  list.appendChild(el("p", { class: "sub", text: "Загрузка…" }));
+
+  const cur = PERIODS.find(p => p.id === period);
+  let rows;
+  try{ rows = await load(cur); }
+  catch(e){
+    list.textContent = "";
+    const notSetUp = e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message || ""));
+    list.appendChild(el("div", { class: "card empty" }, el("p", { text: notSetUp
+      ? "Лидерборд ещё не настроен: выполни supabase/schema.sql в Supabase SQL Editor."
+      : "Не удалось загрузить таблицу. Попробуй позже." })));
+    console.warn("leaderboard:", e);
+    return;
+  }
+
+  list.textContent = "";
+  if(!rows.length){
+    list.appendChild(el("div", { class: "card empty" }, el("p", { text: "Пока никого нет. Выучи пару слов — и ты первый!" })));
+    return;
+  }
+  const me = window.AUTH.id();
+  rows.slice(0, 20).forEach((r, i) => {
+    const mine = r.user_id === me;
+    const sub = cur.id === "week" ? (r.active_days || 0) + " акт. дней"
+              : cur.id === "alltime" ? (r.total_days || 0) + " дней · лучший " + (r.best_day || 0) : "";
+    list.appendChild(el("div", { class: "card", style: "display:flex;align-items:center;gap:14px;padding:14px 16px" + (mine ? ";border-color:#fff" : "") },
+      el("div", { class: "num", style: "width:34px;text-align:center;font-weight:700", text: i < 3 ? ["🥇","🥈","🥉"][i] : "#" + (i + 1) }),
+      el("div", { style: "flex:1;min-width:0" },
+        el("div", { style: "font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: String(r.name || "Игрок") + (mine ? " (ты)" : "") }),
+        sub ? el("div", { class: "sub", text: sub }) : null),
+      el("div", { style: "text-align:right" },
+        el("div", { class: "num", style: "font-size:20px;font-weight:700", text: String(cur.total(r) || 0) }),
+        el("div", { class: "sub", text: "слов" }))));
+  });
+}
+
+document.addEventListener("click", e => {
+  if(e.target.closest('[data-nav="leaderboard"],[data-go="leaderboard"]')) setTimeout(render, 0);
+});
+window.addEventListener("auth:ready", () => {
+  const scr = document.getElementById("scr-leaderboard");
+  if(scr && scr.classList.contains("on")) render();
+});
+window.showLeaderboard = function(){ if(typeof go === "function") go("leaderboard"); render(); };
 })();

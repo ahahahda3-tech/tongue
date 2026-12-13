@@ -26,6 +26,18 @@
   function isPlus(){ return plan.tier === "plus" && plan.until > Date.now(); }
   function daysLeft(){ return Math.max(0, Math.ceil((plan.until - Date.now()) / DAY)); }
   function limit(){ return isPlus() ? 50 : 10; }
+  const LS_TRIAL = "tongue_trial_used_v1";
+  /* Пробный период — один раз на устройство (раньше его можно было включать бесконечно).
+     ВАЖНО: пока подписка живёт в localStorage, любую защиту легко обойти — настоящую проверку
+     нужно делать на сервере (Supabase + платёжный провайдер). См. README. */
+  function startTrial(){
+    let used = false;
+    try{ used = localStorage.getItem(LS_TRIAL) === "1"; }catch(e){}
+    if(used){ toast("Пробный период уже использован на этом устройстве"); return false; }
+    try{ localStorage.setItem(LS_TRIAL, "1"); }catch(e){}
+    activate(7, "trial");
+    return true;
+  }
   function activate(days, source){
     plan = { tier: "plus", until: Date.now() + days * DAY, started: Date.now(), source };
     savePlan(); syncAll(); confetti();
@@ -258,11 +270,11 @@
         if(a === "close") closePaywall();
         else if(a === "price-m"){ priceMode = "month"; syncPrice(); }
         else if(a === "price-y"){ priceMode = "year"; syncPrice(); }
-        else if(a === "trial"){ activate(7, "trial"); closePaywall(); }
+        else if(a === "trial"){ if(startTrial()) closePaywall(); }
         else if(a === "code"){
           const v = ($("#pv-code-in", modal).value || "").trim().toUpperCase();
           if(v === "TONGUE-PLUS" || v === "ASTRA"){ activate(30, "code"); closePaywall(); }
-          else toast("Код не найден. Попробуй TONGUE-PLUS или ASTRA");
+          else toast("Код не найден");
         }
       });
       syncPrice();
@@ -534,11 +546,11 @@
       const a = act.dataset.pvp;
       if(a === "m"){ priceMode = "month"; syncPrice2(); }
       else if(a === "y"){ priceMode = "year"; syncPrice2(); }
-      else if(a === "trial"){ activate(7, "trial"); renderPlus(); }
+      else if(a === "trial"){ startTrial(); renderPlus(); }
       else if(a === "code"){
         const v = ($("#pv-code2", plusRoot).value || "").trim().toUpperCase();
         if(v === "TONGUE-PLUS" || v === "ASTRA"){ activate(30, "code"); renderPlus(); }
-        else toast("Код не найден. Попробуй TONGUE-PLUS или ASTRA");
+        else toast("Код не найден");
       }
       else if(a === "cancel"){ if(confirm("Отключить Plus и вернуться к бесплатному тарифу?")){ cancel(); renderPlus(); } }
       else if(a === "home") location.hash = "#home";

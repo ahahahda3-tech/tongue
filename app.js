@@ -19,7 +19,11 @@ if(typeof WORDS==="undefined"||!Array.isArray(WORDS)||!WORDS.length){
 
 /* ================= СОСТОЯНИЕ И SRS ================= */
 const LS_KEY="tongue-v1", DAY=864e5;
-const todayStr=()=>new Date().toISOString().slice(0,10);
+/* Даты считаем по ЛОКАЛЬНОМУ времени пользователя (toISOString даёт UTC и ломал серии дней). */
+const dayStr=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const todayStr=()=>dayStr(new Date());
+const daysAgoStr=n=>{const d=new Date();d.setDate(d.getDate()-n);return dayStr(d);};
+const escHtml=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 function defaultState(){return{xp:0,streak:0,bestStreak:0,lastDay:null,days:{},deck:{},tenseDone:{},speechScores:[],plan:{date:null,review:false,neww:false,tense:false,speak:false,listen:false},badges:{}};}
 let S;
 try{S=JSON.parse(localStorage.getItem(LS_KEY))||defaultState();}catch(e){S=defaultState();}
@@ -27,9 +31,12 @@ for(const k in defaultState())if(!(k in S))S[k]=defaultState()[k];
 function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}}
 function touchDay(){
   const t=todayStr();
-  S.days[t]=(S.days[t]||0)+1;
+  /* extend.js хранит день как объект; раньше «объект + 1» превращался в строку "[object Object]1" и статистика дня обнулялась */
+  const cur=S.days[t];
+  if(cur&&typeof cur==="object"){const n=Number(cur.acts);cur.acts=(isFinite(n)?n:0)+1;}
+  else{const n=Number(cur);S.days[t]=(isFinite(n)?n:0)+1;}
   if(S.lastDay!==t){
-    const y=new Date(Date.now()-DAY).toISOString().slice(0,10);
+    const y=daysAgoStr(1);
     S.streak=(S.lastDay===y)?S.streak+1:1;
     S.bestStreak=Math.max(S.bestStreak,S.streak);
     S.lastDay=t;
@@ -345,12 +352,28 @@ $("#say-mic").addEventListener("click",()=>{
   rec.onresult=ev=>scoreSpeech(PHRASES[sayIdx].en,ev.results[0][0].transcript);
   rec.start();
 });
+/* Слова без пунктуации (кроме апострофа): иначе «bill,» и «please?» никогда не совпадали с распознанным текстом */
+function speechWords(s){return norm(s).replace(/[^a-z0-9' ]+/g," ").split(" ").filter(Boolean);}
+/* Какие слова эталона найдены в речи В ПРАВИЛЬНОМ ПОРЯДКЕ (наибольшая общая подпоследовательность) */
+function matchOrdered(tw,hw){
+  const n=tw.length,m=hw.length,dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
+    dp[i][j]=tw[i]===hw[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const hit=new Array(n).fill(false);
+  let i=0,j=0;
+  while(i<n&&j<m){
+    if(tw[i]===hw[j]){hit[i]=true;i++;j++;}
+    else if(dp[i+1][j]>=dp[i][j+1])i++;else j++;
+  }
+  return hit;
+}
 function scoreSpeech(target,heard){
-  const tw=norm(target).split(" "),hw=new Set(norm(heard).split(" "));
-  let hit=0;
-  const html=tw.map(w=>{const ok=hw.has(w);if(ok)hit++;return'<span class="w '+(ok?"hit":"miss")+'" translate="no">'+w+'</span>';}).join("");
-  const pct=Math.round(hit/tw.length*100);
-  $("#say-result").innerHTML='Распознано: <i translate="no">“'+heard+'”</i> — <b class="num">'+pct+'%</b>';
+  const tw=speechWords(target),hw=speechWords(heard);
+  if(!tw.length)return;
+  const hit=matchOrdered(tw,hw);
+  const html=tw.map((w,i)=>'<span class="w '+(hit[i]?"hit":"miss")+'" translate="no">'+escHtml(w)+'</span>').join("");
+  const pct=Math.round(hit.filter(Boolean).length/tw.length*100);
+  $("#say-result").innerHTML='Распознано: <i translate="no">“'+escHtml(heard)+'”</i> — <b class="num">'+pct+'%</b>';
   $("#say-score").innerHTML=html;
   S.speechScores.push(pct);if(S.speechScores.length>50)S.speechScores.shift();
   if(pct>=70){S.plan.speak=true;addXP(12,"произношение "+pct+"%");}else addXP(4,"попытка произношения");
@@ -521,9 +544,9 @@ function renderProgress(){
   });
   const hm=$("#heatmap");hm.innerHTML="";
   for(let i=13;i>=0;i--){
-    const d=new Date(Date.now()-i*DAY),key=d.toISOString().slice(0,10),n=S.days[key]||0;
+    const d=new Date();d.setDate(d.getDate()-i);const key=dayStr(d),n=S.days[key]||0;const cnt=(n&&typeof n==="object")?(n.acts||0):(Number(n)||0);
     const cell=document.createElement("div");
-    cell.title=key+": "+n+" действий";
+    cell.title=key+": "+cnt+" действий";
     cell.style.cssText="width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;font-weight:600;font-family:var(--font-mono);background:"+(n===0?"var(--raise)":n<5?"rgba(255,255,255,.2)":n<15?"rgba(255,255,255,.45)":"#fff")+";color:"+(n>=15?"#000":"var(--muted)");
     cell.textContent=d.getDate();
     hm.appendChild(cell);

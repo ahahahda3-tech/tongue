@@ -191,6 +191,7 @@ table.forms td:first-child{color:var(--muted);white-space:nowrap}
 <body>
 <a class="skip" href="#main">К основному содержимому</a>
 
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
 <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
   <circle cx="12" cy="7" r="4"/>
@@ -228,13 +229,14 @@ table.forms td:first-child{color:var(--muted);white-space:nowrap}
     <button class="nav-btn" data-nav="speaking"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Речь</button>
     <button class="nav-btn" data-nav="listening"><svg class="ic" aria-hidden="true"><use href="#i-headphones"/></svg>Аудирование</button>
     <button class="nav-btn" data-nav="reading"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>Чтение</button>
+    <button class="nav-btn" data-nav="leaderboard" id="nav-leaderboard"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Лидерборд</button>
     <div class="side-foot">Учи по 15 минут в день.<br>Регулярность важнее объёма.</div>
   </nav>
 
   <main class="main" id="main">
     <div class="wrap">
       <header class="topline">
-        <div class="greet"><h1 id="greet-title">Привет, Артём</h1><p id="greet-sub">План на сегодня готов</p></div>
+        <div class="greet"><h1 id="greet-title">Привет!</h1><p id="greet-sub">План на сегодня готов</p></div>
         <span class="stat-chip streak" title="Дней подряд"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><span class="num" id="st-streak">0</span></span>
         <span class="stat-chip xp" title="Опыт за всё время"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg><span class="num" id="st-xp">0</span>&nbsp;XP</span>
         <span class="stat-chip due" title="Слова ждёт повторения"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg><span class="num" id="st-due">0</span></span>
@@ -249,6 +251,7 @@ table.forms td:first-child{color:var(--muted);white-space:nowrap}
           <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn" data-go="words"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Начать повторение</button>
             <button class="btn ghost" data-go="speaking">Разговорить язык</button>
+            <button class="btn ghost" data-go="leaderboard"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Лидерборд</button>
           </div>
         </div>
         <h2 class="section-title"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>План на сегодня</h2>
@@ -399,11 +402,14 @@ table.forms td:first-child{color:var(--muted);white-space:nowrap}
         </div>
       </section>
 
+      <!-- ЛИДЕРБОРД (наполняется в leaderboard.js) -->
+      <section class="screen" id="scr-leaderboard" aria-label="Лидерборд"></section>
+
       <!-- ПРОГРЕСС -->
       <section class="screen" id="scr-progress" aria-label="Прогресс">
         <h2 class="section-title" style="margin-top:0"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Твой прогресс</h2>
         <div class="grid cols2" style="margin-bottom:16px">
-          <div class="card"><p class="eyebrow">Слов изучено</p><div class="num" style="font-size:34px;font-weight:700" id="pg-words">0</div><p class="sub">из 166 в базовой колоде</p><div class="bar" style="margin-top:10px"><i id="pg-words-bar" style="width:0%"></i></div></div>
+          <div class="card"><p class="eyebrow">Слов изучено</p><div class="num" style="font-size:34px;font-weight:700" id="pg-words">0</div><p class="sub">из <span id="pg-total">166</span> в базе</p><div class="bar" style="margin-top:10px"><i id="pg-words-bar" style="width:0%"></i></div></div>
           <div class="card"><p class="eyebrow">Серия дней</p><div class="num" style="font-size:34px;font-weight:700" id="pg-streak">0</div><p class="sub" id="pg-best">Рекорд: 0</p></div>
           <div class="card"><p class="eyebrow">Опыт</p><div class="num" style="font-size:34px;font-weight:700" id="pg-xp">0</div><p class="sub">XP начисляется за каждое действие</p></div>
           <div class="card"><p class="eyebrow">Точность речи</p><div class="num" style="font-size:34px;font-weight:700" id="pg-speech">—</div><p class="sub">средний процент распознанных слов</p></div>
@@ -447,7 +453,8 @@ table.forms td:first-child{color:var(--muted);white-space:nowrap}
 <script src="words-mute.js"></script>
 <script src="words-10k-data.js"></script>
 <script src="words-10k.js"></script>
-<script src="premium.js"></script>  <!-- новый -->
+<script src="premium.js"></script>
+<script src="auth-multi.js"></script>  <!-- новый -->
 <!-- <script src="edge-tts.js"></script> -->  <!-- закомментируй, если сервер не запущен -->
 </body>
 </html>
